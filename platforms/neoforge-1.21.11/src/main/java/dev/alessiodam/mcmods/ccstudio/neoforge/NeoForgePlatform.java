@@ -63,7 +63,7 @@ final class NeoForgePlatform implements Platform {
     }
 
     @Override
-    public void sendPairingNotice(ComputerHandle computer, String command, String address, String browser) {
-        ChatMessages.sendPairingNotice(server, ((CCComputer) computer).computer, command, address, browser);
+    public void sendPairingNotice(ComputerHandle computer, String address, String browser) {
+        ChatMessages.sendPairingNotice(server, ((CCComputer) computer).computer, address, browser);
     }
 }

@@ -21,7 +21,10 @@ import io.netty.util.concurrent.DefaultThreadFactory;
 import io.netty.util.concurrent.EventExecutorGroup;
 import org.jspecify.annotations.Nullable;
 
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -30,9 +33,11 @@ public final class WebServer {
     private static final int MAX_REQUEST_BYTES = 16 * 1024;
     private static final int MAX_INITIAL_LINE_BYTES = 4096;
     private static final int MAX_HEADER_BYTES = 8192;
+    private static final int MAX_CONNECTIONS_PER_ADDRESS = 32;
 
     private final StudioServer studio;
     private final AtomicInteger connections = new AtomicInteger();
+    private final Map<InetAddress, AtomicInteger> connectionsPerAddress = new ConcurrentHashMap<>();
     private @Nullable EventLoopGroup bossGroup;
     private @Nullable EventLoopGroup workerGroup;
     private @Nullable EventExecutorGroup handlerGroup;
@@ -64,7 +69,7 @@ public final class WebServer {
                     @Override
                     protected void initChannel(SocketChannel ch) {
                         var pipeline = ch.pipeline();
-                        pipeline.addLast("limiter", new ConnectionLimiter(connections, maxConnections));
+                        pipeline.addLast("limiter", new ConnectionLimiter(connections, connectionsPerAddress, maxConnections, Math.min(maxConnections, MAX_CONNECTIONS_PER_ADDRESS)));
                         if (sslContext != null) pipeline.addLast("ssl", sslContext.newHandler(ch.alloc()));
                         pipeline.addLast("http", new HttpServerCodec(MAX_INITIAL_LINE_BYTES, MAX_HEADER_BYTES, 8192));
                         pipeline.addLast("idle", new IdleStateHandler(0, 0, HTTP_IDLE_SECONDS));

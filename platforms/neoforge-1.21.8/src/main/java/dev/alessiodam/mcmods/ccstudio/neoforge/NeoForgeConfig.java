@@ -99,7 +99,7 @@ public final class NeoForgeConfig {
                 .comment("Show the read-only /rom folder in the editor.")
                 .define("showRom", true);
         ALLOW_COMMAND_COMPUTERS = builder
-                .comment("Allow editor sessions on command computers. Anyone holding a session link could run server commands through them, so only enable this if you trust everyone who can use command computers.")
+                .comment("Allow editor sessions on command computers. Anyone who gets a browser approved on a command computer can run server commands from it, so only enable this if you trust everyone who can use command computers.")
                 .define("allowCommandComputers", false);
         builder.pop();
 

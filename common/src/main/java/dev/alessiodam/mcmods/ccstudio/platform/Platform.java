@@ -20,5 +20,5 @@ public interface Platform {
 
     int sendSessionLink(ComputerHandle computer, String url);
 
-    void sendPairingNotice(ComputerHandle computer, String command, String address, String browser);
+    void sendPairingNotice(ComputerHandle computer, String address, String browser);
 }

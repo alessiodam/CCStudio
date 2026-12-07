@@ -66,12 +66,16 @@ When the server starts, the mod downloads `cloudflared` 2026.9.3 for your platfo
 
 ## Security
 
-- A link alone grants nothing. Every browser must be approved on the computer with `code trust <code>`, which gives only that browser an HttpOnly, SameSite=Strict cookie scoped to the session. Players looking at the computer are told in chat when a browser asks, with its address and browser. `code stop` ends the session and revokes every approved browser.
+- A link alone grants nothing. Every browser must be approved on the computer with `code trust <code>`, which gives only that browser an HttpOnly, SameSite=Strict cookie scoped to the session. Players looking at the computer are told in chat when a browser asks, with its address and browser, but the chat never shows a code: only run the code your own browser shows. `code trust` with no code lists every waiting browser. Each address can have at most two browsers waiting. `code stop` ends the session and revokes every approved browser.
 - A session only reaches its own computer's files, its terminal and its power controls. Editor writes go through the computer's own mount so CC's disk quota stays exact. There is no shell, no host file access and no server command access. Command computers are refused unless `sessions.allowCommandComputers` is enabled.
 - The editor's static files are only served to browsers that opened a valid session, through a separate HttpOnly, SameSite=Strict cookie.
-- The web server rejects request bodies and pipelining, caps connections, closes idle connections, limits WebSocket message sizes per session, rate-limits requests and input, applies write backpressure, and never compresses on the fly. Keyboard and control input is queued and handled a bounded amount per tick, so it cannot lag the server.
+- WebSocket connections must come from the editor's own origin (the request's host, `publicUrl` or the tunnel hostname).
+- Behind a proxy, the address shown for a waiting browser is the last `X-Forwarded-For` entry, which is the one your proxy adds. With the Cloudflare Tunnel it is `CF-Connecting-IP`.
+- The web server warns in the log when other machines can reach it over plain HTTP. Use TLS, the Cloudflare Tunnel or an HTTPS reverse proxy on multiplayer servers.
+- The web server rejects request bodies and pipelining, caps connections overall and per address (loopback is exempt so proxies keep working), closes idle connections, limits WebSocket message sizes per session, rate-limits requests and input, applies write backpressure, and never compresses on the fly. Keyboard and control input is queued and handled a bounded amount per tick, so it cannot lag the server.
 - Downloads (VS Code Web and `cloudflared`) are pinned by SHA-256 and size-limited, and archives are extracted without symlinks or path traversal.
 - Web extensions that players install from Open VSX run in their own browser with access to their session. Disable `vscode.openVsx` if you do not want that.
+- Any program running on a computer can call the `ccstudio` API for that computer, including approving browsers. Only run programs you trust, as with any other CC program.
 
 ## Development
 

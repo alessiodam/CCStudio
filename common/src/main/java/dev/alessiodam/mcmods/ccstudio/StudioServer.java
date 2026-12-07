@@ -45,6 +45,9 @@ public final class StudioServer {
             Log.LOGGER.error("Failed to start the CC: Studio web server on {}:{}", settings.bindAddress(), settings.port(), e);
         }
         if (studio.webError == null) studio.startTunnel();
+        if (studio.webError == null && !studio.isEncrypted()) {
+            Log.LOGGER.warn("CC: Studio is reachable from other machines over plain HTTP. Approved browsers and file contents are sent unencrypted. Enable tls, use the Cloudflare Tunnel, or put an HTTPS reverse proxy in front and set publicUrl to its https:// address.");
+        }
         current = studio;
     }
 
@@ -104,6 +107,12 @@ public final class StudioServer {
 
     public String sessionUrl(Session session) {
         return baseUrl() + "/s/" + session.token() + "/";
+    }
+
+    private boolean isEncrypted() {
+        var bind = settings.bindAddress().trim();
+        if (bind.equals("127.0.0.1") || bind.equals("localhost") || bind.equals("::1") || bind.equals("[::1]")) return true;
+        return settings.tlsEnabled() || tunnel != null || settings.publicUrl().trim().toLowerCase(Locale.ROOT).startsWith("https://");
     }
 
     private void startTunnel() {

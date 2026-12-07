@@ -36,21 +36,16 @@ final class ChatMessages {
         return viewers.size();
     }
 
-    static void sendPairingNotice(MinecraftServer server, ServerComputer computer, String command, String address, String browser) {
+    static void sendPairingNotice(MinecraftServer server, ServerComputer computer, String address, String browser) {
         var viewers = Computers.viewers(server, computer);
         if (viewers.isEmpty()) return;
-        var details = Component.literal("From " + address + "\n" + browser);
+        var details = Component.literal("From " + address + "\n" + browser + "\nRun code trust to list every waiting browser.");
         var message = Component.empty()
                 .append(prefix())
                 .append(Component.literal("A browser wants to open " + Names.describe(computer.getID(), computer.getLabel()) + ". ").withStyle(style -> style
                         .withColor(ChatFormatting.WHITE)
                         .withHoverEvent(new HoverEvent.ShowText(details))))
-                .append(Component.literal("If that was you, run ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(command).withStyle(style -> style
-                        .withColor(ChatFormatting.AQUA)
-                        .withClickEvent(new ClickEvent.CopyToClipboard(command))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Copy to clipboard")))))
-                .append(Component.literal(" on the computer.").withStyle(ChatFormatting.GRAY));
+                .append(Component.literal("If that was you, run the code trust command shown in that browser on the computer. Never run a code someone else gives you.").withStyle(ChatFormatting.GRAY));
         for (var player : viewers) player.sendSystemMessage(message);
     }
 

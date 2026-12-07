@@ -41,6 +41,7 @@ public final class Session {
     private static final int MIN_MESSAGE_BYTES = 1024 * 1024;
     private static final int MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
     private static final int MAX_PENDING_PAIRINGS = 8;
+    private static final int MAX_PENDING_PAIRINGS_PER_ADDRESS = 2;
     private static final int MAX_TRUSTED_DEVICES = 16;
     private static final long PAIRING_LIFETIME_MILLIS = TimeUnit.MINUTES.toMillis(5);
     private static final long PAIRING_NOTICE_INTERVAL_MILLIS = 5_000;
@@ -153,7 +154,9 @@ public final class Session {
     public @Nullable NewPairing startPairing(String address, String browser) {
         if (closed) return null;
         prunePairings();
-        if (pairings.size() >= MAX_PENDING_PAIRINGS || !pairingStarts.tryAcquire(1)) return null;
+        if (pairings.size() >= MAX_PENDING_PAIRINGS) return null;
+        if (pairings.values().stream().filter(pairing -> pairing.address().equals(address)).count() >= MAX_PENDING_PAIRINGS_PER_ADDRESS) return null;
+        if (!pairingStarts.tryAcquire(1)) return null;
         var pairingId = Tokens.newToken();
         var pairing = new Pairing(Tokens.newPairingCode(), address, browser);
         pairings.put(Tokens.hash(pairingId), pairing);
@@ -323,7 +326,7 @@ public final class Session {
         var current = computer;
         if (latest == null || current == null) return;
         lastPairingNotice = now;
-        platform.sendPairingNotice(current, "code trust " + latest.code(), latest.address(), latest.browser());
+        platform.sendPairingNotice(current, latest.address(), latest.browser());
     }
 
     private void resolve(int ticks) {

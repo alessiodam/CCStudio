@@ -31,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -244,6 +245,7 @@ final class HttpHandler extends SimpleChannelInboundHandler<FullHttpRequest> {
         if (segments.size() != 3 || !segments.get(0).equals("s") || !segments.get(2).equals("ws")) return notFound(ctx, request);
         var session = studio.sessions().get(segments.get(1));
         if (session == null || !isTrusted(request, session)) return notFound(ctx, request);
+        if (!isSameOrigin(request)) return Responses.text(ctx, request, HttpResponseStatus.FORBIDDEN, "Forbidden");
         if (!"13".equals(request.headers().get(HttpHeaderNames.SEC_WEBSOCKET_VERSION))) {
             return WebSocketServerHandshakerFactory.sendUnsupportedVersionResponse(ctx.channel());
         }
@@ -321,18 +323,47 @@ final class HttpHandler extends SimpleChannelInboundHandler<FullHttpRequest> {
         return "/s/" + session.token() + "/";
     }
 
-    private static String address(ChannelHandlerContext ctx, FullHttpRequest request) {
+    private String address(ChannelHandlerContext ctx, FullHttpRequest request) {
         if (!(ctx.channel().remoteAddress() instanceof InetSocketAddress socket) || socket.getAddress() == null) return "an unknown address";
         var remote = socket.getAddress();
         if (remote.isLoopbackAddress()) {
-            for (var header : new String[]{ "CF-Connecting-IP", "X-Real-IP", "X-Forwarded-For" }) {
-                var value = request.headers().get(header);
-                if (value == null) continue;
-                var candidate = value.split(",")[0].trim();
-                if (IP_ADDRESS.matcher(candidate).matches()) return candidate + " (through a proxy)";
-            }
+            var candidate = studio.tunnelStatus() != null
+                    ? request.headers().get("CF-Connecting-IP", "").trim()
+                    : lastForwardedFor(request);
+            if (IP_ADDRESS.matcher(candidate).matches()) return candidate + " (through a proxy)";
         }
         return remote.getHostAddress();
+    }
+
+    private static String lastForwardedFor(FullHttpRequest request) {
+        var values = request.headers().getAll("X-Forwarded-For");
+        if (values.isEmpty()) return "";
+        var parts = values.getLast().split(",");
+        return parts[parts.length - 1].trim();
+    }
+
+    private boolean isSameOrigin(FullHttpRequest request) {
+        var origin = request.headers().get(HttpHeaderNames.ORIGIN);
+        if (origin == null) return false;
+        String authority;
+        try {
+            authority = URI.create(origin).getRawAuthority();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        if (authority == null) return false;
+        var allowed = new ArrayList<String>();
+        allowed.add(request.headers().get(HttpHeaderNames.HOST, ""));
+        allowed.add(request.headers().get("X-Forwarded-Host", "").split(",")[0].trim());
+        try {
+            var base = URI.create(studio.baseUrl()).getRawAuthority();
+            if (base != null) allowed.add(base);
+        } catch (IllegalArgumentException ignored) {
+        }
+        for (var candidate : allowed) {
+            if (!candidate.isEmpty() && candidate.equalsIgnoreCase(authority)) return true;
+        }
+        return false;
     }
 
     private static String browser(FullHttpRequest request) {
