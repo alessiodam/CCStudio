@@ -147,3 +147,11 @@ idea {
         downloadJavadoc = true
     }
 }
+
+def neoFormRuntimeLock = gradle.sharedServices.registerIfAbsent('neoFormRuntimeLock', dev.alessiodam.ccstudio.gradle.NeoFormRuntimeLock) {
+    maxParallelUsages = 1
+}
+
+tasks.withType(net.neoforged.nfrtgradle.CreateMinecraftArtifacts).configureEach {
+    usesService(neoFormRuntimeLock)
+}
